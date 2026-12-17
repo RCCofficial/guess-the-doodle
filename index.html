@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOODLE!</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101116;color:white;font-family:Arial,sans-serif;text-align:center}
+header{background:#191a21;border-bottom:2px solid #383943;padding:17px}
+h1{font-size:38px;letter-spacing:5px;margin:0}
+.sub{color:#aaa;margin-top:5px}
+main{width:min(94%,520px);margin:20px auto}
+.panel{background:#1d1e26;border:2px solid #383943;border-radius:15px;padding:16px;margin-bottom:15px}
+.label{color:#aaa;font-size:13px;font-weight:bold;letter-spacing:2px}
+#picture{width:100%;height:280px;background:#090a0e;border-radius:12px;margin-top:12px;display:block}
+#percentage{font-size:35px;font-weight:900;margin:12px}
+.bar{height:12px;background:#383943;border-radius:20px;overflow:hidden}
+#barFill{height:100%;width:0%;background:#40d978;transition:width .3s}
+#guesses{display:flex;justify-content:center;gap:9px;margin:15px}
+.dot{width:14px;height:14px;border-radius:50%;background:#444}
+.dot.used{background:#ffcf43}
+.controls{position:relative;margin:15px 0}
+input{width:100%;padding:15px;background:#111218;border:2px solid #484955;border-radius:9px;color:white;font-size:16px}
+#suggestions{position:absolute;top:100%;left:0;right:0;background:#202126;border:1px solid #555;border-radius:9px;max-height:200px;overflow-y:auto;z-index:10;text-align:left;display:none}
+.suggestion{padding:13px;cursor:pointer;border-bottom:1px solid #383943}
+.suggestion:hover{background:#393b48}
+button{border:0;border-radius:9px;padding:15px 20px;background:#4e9bff;color:#101116;font-weight:bold;font-size:15px;cursor:pointer}
+button:disabled{opacity:.4}
+#message{min-height:26px;margin:12px;font-weight:bold}
+#history{display:flex;flex-direction:column;gap:8px}
+.historyRow{display:flex;align-items:center;gap:12px;background:#111218;border-radius:9px;padding:9px;text-align:left}
+.historyRow canvas{width:48px;height:48px;background:#08090d;border-radius:6px}
+.small{color:#888;font-size:12px;margin:15px}
+
+/* END SCREENS */
+#endScreen{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:50;
+ background:#08090d;
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ padding:20px;
+}
+#endTitle{
+ font-size:clamp(75px,20vw,125px);
+ font-weight:1000;
+ margin:0;
+ letter-spacing:5px;
+}
+#endSubtitle{font-size:20px;margin:10px}
+#endImage{
+ width:210px;
+ height:210px;
+ background:#17181e;
+ border-radius:18px;
+ margin:20px;
+}
+#endName{font-size:25px;font-weight:bold;margin:8px}
+#playAgain{margin-top:20px;background:#4e9bff;padding:17px 35px;font-size:18px}
+#endScreen.win #endTitle{color:#39e878;text-shadow:0 0 25px #21b95d}
+#endScreen.lose #endTitle{color:#ff4141;text-shadow:0 0 25px #d51c1c}
+</style>
+</head>
+<body>
+<header>
+<h1>DOODLE!</h1>
+<div class="sub">Can you discover the mystery doodle?</div>
+</header>
+
+<main id="game">
+<div class="panel">
+<div class="label">MYSTERY DOODLE</div>
+<canvas id="picture" width="300" height="300"></canvas>
+<div id="percentage">0% REVEALED</div>
+<div class="bar"><div id="barFill"></div></div>
+<div id="guesses"></div>
+<div class="label">GUESSES LEFT</div>
+</div>
+
+<div class="panel">
+<div class="label">MAKE YOUR GUESS</div>
+<div class="controls">
+<input id="answer" placeholder="Type a doodle name..." autocomplete="off">
+<div id="suggestions"></div>
+</div>
+<button id="guessBtn" onclick="makeGuess()">SUBMIT GUESS</button>
+<div id="message">You have 6 guesses. Good luck!</div>
+</div>
+
+<div class="panel">
+<div class="label">YOUR GUESSES</div>
+<div id="history"></div>
+</div>
+<div class="small">500 DOODLES • 6 GUESSES • FIND THE IMAGE</div>
+</main>
+
+<div id="endScreen">
+<h2 id="endTitle">WIN!</h2>
+<div id="endSubtitle">YOU FOUND THE DOODLE!</div>
+<canvas id="endImage" width="300" height="300"></canvas>
+<div id="endName"></div>
+<button id="playAgain" onclick="startGame()">PLAY AGAIN</button>
+</div>
+
+<script>
+const objects=[
+["Apple","🍎"],["Banana","🍌"],["Cherry","🍒"],["Grape","🍇"],
+["Watermelon","🍉"],["Strawberry","🍓"],["Orange","🍊"],["Pear","🍐"],
+["Peach","🍑"],["Pineapple","🍍"],["Carrot","🥕"],["Corn","🌽"],
+["Mushroom","🍄"],["Cactus","🌵"],["Flower","🌸"],["Sunflower","🌻"],
+["Rose","🌹"],["Tree","🌳"],["Leaf","🍃"],["Cloud","☁️"],
+["Sun","☀️"],["Moon","🌙"],["Star","⭐"],["Rainbow","🌈"],
+["Lightning","⚡"],["Fire","🔥"],["Snowflake","❄️"],["Heart","❤️"],
+["Butterfly","🦋"],["Bee","🐝"],["Ladybug","🐞"],["Fish","🐟"],
+["Shark","🦈"],["Whale","🐳"],["Octopus","🐙"],["Turtle","🐢"],
+["Frog","🐸"],["Cat","🐱"],["Dog","🐶"],["Fox","🦊"],
+["Panda","🐼"],["Bear","🐻"],["Lion","🦁"],["Tiger","🐯"],
+["Monkey","🐵"],["Rabbit","🐰"],["Owl","🦉"],["Penguin","🐧"],
+["Robot","🤖"],["Ghost","👻"]
+];
+
+const colors=[
+["Red","#ff4848"],["Blue","#409cff"],["Green","#42d77b"],
+["Purple","#b76bff"],["Yellow","#ffe04b"],["Pink","#ff79bd"],
+["Orange","#ff963d"],["Cyan","#48e2e2"],["White","#eeeeee"],
+["Black","#777777"]
+];
+
+const doodles=[];
+objects.forEach(([name,emoji])=>{
+ colors.forEach(([color,colorCode])=>{
+  doodles.push({name:color+" "+name,emoji,color:colorCode});
+ });
+});
+
+const canvas=document.getElementById("picture");
+const ctx=canvas.getContext("2d");
+const answer=document.getElementById("answer");
+const message=document.getElementById("message");
+const suggestions=document.getElementById("suggestions");
+
+let target,attempts,finished,used,revealed,targetPixels,pixelCount;
+
+function makeArt(d){
+ const c=document.createElement("canvas");
+ c.width=300;c.height=300;
+ const x=c.getContext("2d");
+ x.textAlign="center";x.textBaseline="middle";
+ x.font="180px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
+ x.fillText(d.emoji,150,150);
+ x.globalCompositeOperation="source-atop";
+ x.fillStyle=d.color;x.fillRect(0,0,300,300);
+ x.globalCompositeOperation="source-over";
+ return c;
+}
+
+function getPixels(art){
+ const data=art.getContext("2d").getImageData(0,0,300,300).data;
+ const pixels=new Uint8Array(10000);
+ for(let y=0;y<100;y++){
+  for(let x=0;x<100;x++){
+   pixels[y*100+x]=data[((y*3)*300+x*3)*4+3]>35?1:0;
+  }
+ }
+ return pixels;
+}
+
+function drawMystery(){
+ ctx.clearRect(0,0,300,300);
+ ctx.fillStyle="#090a0e";ctx.fillRect(0,0,300,300);
+ const art=makeArt(target);
+ const data=art.getContext("2d").getImageData(0,0,300,300).data;
+ for(const pixel of revealed){
+  const py=Math.floor(pixel/100),px=pixel%100;
+  for(let dy=0;dy<3;dy++){
+   for(let dx=0;dx<3;dx++){
+    const i=((py*3+dy)*300+(px*3+dx))*4;
+    if(data[i+3]>0){
+     ctx.fillStyle=`rgb(${data[i]},${data[i+1]},${data[i+2]})`;
+     ctx.fillRect(px*3+dx,py*3+dy,1,1);
+    }
+   }
+  }
+ }
+}
+
+function revealAll(){
+ for(let i=0;i<10000;i++){
+  if(targetPixels[i])revealed.add(i);
+ }
+ drawMystery();
+ updatePercentage();
+}
+
+function updatePercentage(){
+ const percent=Math.round(revealed.size/pixelCount*100)||0;
+ document.getElementById("percentage").textContent=percent+"% REVEALED";
+ document.getElementById("barFill").style.width=percent+"%";
+}
+
+function updateDots(){
+ const box=document.getElementById("guesses");
+ box.innerHTML="";
+ for(let i=0;i<6;i++){
+  const dot=document.createElement("div");
+  dot.className="dot"+(i<attempts?" used":"");
+  box.appendChild(dot);
+ }
+}
+
+function startGame(){
+ target=doodles[Math.floor(Math.random()*doodles.length)];
+ targetPixels=getPixels(makeArt(target));
+ pixelCount=targetPixels.reduce((a,b)=>a+b,0);
+ attempts=0;used=[];revealed=new Set();finished=false;
+ answer.value="";answer.disabled=false;
+ document.getElementById("guessBtn").disabled=false;
+ document.getElementById("endScreen").style.display="none";
+ document.getElementById("endScreen").className="";
+ document.getElementById("history").innerHTML="";
+ suggestions.innerHTML="";
+ suggestions.style.display="none";
+ message.textContent="You have 6 guesses. Good luck!";
+ updateDots();updatePercentage();drawMystery();
+}
+
+function showSuggestions(){
+ suggestions.innerHTML="";
+ const query=answer.value.trim().toLowerCase();
+ if(!query){suggestions.style.display="none";return}
+ const matches=doodles.filter(d=>d.name.toLowerCase().includes(query)).slice(0,12);
+ if(!matches.length){suggestions.style.display="none";return}
+ matches.forEach(d=>{
+  const item=document.createElement("div");
+  item.className="suggestion";
+  item.textContent=d.emoji+" "+d.name;
+  item.addEventListener("click",()=>{
+   answer.value=d.name;
+   suggestions.style.display="none";
+   answer.focus();
+  });
+  suggestions.appendChild(item);
+ });
+ suggestions.style.display="block";
+}
+
+answer.addEventListener("input",showSuggestions);
+answer.addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  e.preventDefault();
+  suggestions.style.display="none";
+  makeGuess();
+ }
+});
+document.addEventListener("click",e=>{
+ if(!e.target.closest(".controls"))suggestions.style.display="none";
+});
+
+function addHistory(d,percent){
+ const row=document.createElement("div");
+ row.className="historyRow";
+ const preview=document.createElement("canvas");
+ preview.width=100;preview.height=100;
+ preview.getContext("2d").drawImage(makeArt(d),0,0,100,100);
+ const text=document.createElement("span");
+ text.textContent=d.name+" — "+percent+"% overlap";
+ row.appendChild(preview);row.appendChild(text);
+ document.getElementById("history").prepend(row);
+}
+
+function makeGuess(){
+ if(finished)return;
+ const selected=doodles.find(d=>d.name.toLowerCase()===answer.value.trim().toLowerCase());
+ if(!selected){message.textContent="Choose a doodle from the suggestions!";return}
+ if(used.includes(selected.name)){message.textContent="You already guessed that one!";return}
+ used.push(selected.name);attempts++;
+ const guessPixels=getPixels(makeArt(selected));
+ let matches=0;
+ for(let i=0;i<10000;i++){
+  if(targetPixels[i]&&guessPixels[i]){
+   revealed.add(i);matches++;
+  }
+ }
+ const overlap=Math.round(matches/pixelCount*100);
+ addHistory(selected,overlap);
+ drawMystery();updatePercentage();updateDots();
+ answer.value="";
+ if(selected.name===target.name){endGame(true);return}
+ if(attempts>=6){endGame(false);return}
+ message.textContent="Not quite! "+(6-attempts)+" guesses left.";
+}
+
+function endGame(won){
+ finished=true;
+ answer.disabled=true;
+ document.getElementById("guessBtn").disabled=true;
+ suggestions.style.display="none";
+ revealAll();
+
+ const screen=document.getElementById("endScreen");
+ screen.className=won?"win":"lose";
+ screen.style.display="flex";
+
+ document.getElementById("endTitle").textContent=won?"WIN!":"OOF!";
+ document.getElementById("endSubtitle").textContent=won?
+ "YOU FOUND THE DOODLE!":"OUT OF GUESSES!";
+ document.getElementById("endName").textContent="The answer was: "+target.name;
+
+ const endCanvas=document.getElementById("endImage");
+ const endCtx=endCanvas.getContext("2d");
+ endCtx.clearRect(0,0,300,300);
+ endCtx.drawImage(makeArt(target),0,0,300,300);
+}
+
+startGame();
+</script>
+</body>
+</html>
