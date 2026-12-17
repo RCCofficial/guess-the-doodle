@@ -7,361 +7,211 @@
 <title>DOODLE!</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101116;color:white;font-family:Arial,sans-serif;text-align:center}
-header{padding:17px;background:#191a21;border-bottom:2px solid #383943}
-h1{font-size:38px;letter-spacing:5px;margin:0}
-.sub{color:#aaa;margin-top:5px}
-main{width:min(94%,520px);margin:20px auto}
-.panel{background:#1d1e26;border:2px solid #383943;border-radius:15px;padding:16px;margin-bottom:15px}
-.label{color:#aaa;font-size:13px;font-weight:bold;letter-spacing:2px}
-canvas{display:block}
-#picture{width:100%;height:auto;aspect-ratio:1;background:#090a0e;border-radius:12px;margin-top:12px}
-#percentage{font-size:35px;font-weight:900;margin:12px}
-.bar{height:12px;background:#383943;border-radius:20px;overflow:hidden}
-#barFill{height:100%;width:0%;background:#40d978;transition:width .3s}
-#guesses{display:flex;justify-content:center;gap:9px;margin:15px}
-.dot{width:14px;height:14px;border-radius:50%;background:#444}
-.dot.used{background:#ffcf43}
-.controls{position:relative;margin:15px 0}
-input{width:100%;padding:15px;background:#111218;border:2px solid #484955;border-radius:9px;color:white;font-size:16px}
-#suggestions{position:absolute;top:100%;left:0;right:0;background:#202126;border:1px solid #555;border-radius:9px;max-height:200px;overflow-y:auto;z-index:10;text-align:left;display:none}
-.suggestion{padding:13px;cursor:pointer;border-bottom:1px solid #383943}
-.suggestion:hover{background:#393b48}
-button{border:0;border-radius:9px;padding:15px 20px;background:#4e9bff;color:#101116;font-weight:bold;font-size:15px;cursor:pointer}
-button:disabled{opacity:.4}
-#message{min-height:26px;margin:12px;font-weight:bold}
-#history{display:flex;flex-direction:column;gap:8px}
-.historyRow{display:flex;align-items:center;gap:12px;background:#111218;border-radius:9px;padding:9px;text-align:left}
-.historyRow canvas{width:55px;height:55px;border-radius:6px}
-.historyRow span{font-size:14px}
-.small{color:#888;font-size:12px;margin:15px}
-#endScreen{display:none;position:fixed;inset:0;z-index:50;background:#08090d;align-items:center;justify-content:center;flex-direction:column;padding:20px}
-#endTitle{font-size:clamp(75px,20vw,125px);font-weight:1000;margin:0;letter-spacing:5px}
-#endSubtitle{font-size:20px;margin:10px}
-#endImage{width:min(75vw,300px);height:auto;aspect-ratio:1;background:#17181e;border-radius:18px;margin:20px}
-#endName{font-size:25px;font-weight:bold;margin:8px}
-#playAgain{margin-top:20px;background:#4e9bff;padding:17px 35px;font-size:18px}
-.win #endTitle{color:#39e878;text-shadow:0 0 25px #21b95d}
-.lose #endTitle{color:#ff4141;text-shadow:0 0 25px #d51c1c}
+body{margin:0;background:#101323;color:white;font-family:Arial,sans-serif;text-align:center}
+header{padding:20px;font-size:34px;font-weight:900;color:#ffdc55}
+main{max-width:650px;margin:auto;padding:15px}
+h2{margin:8px}
+#picture{width:min(90vw,420px);height:min(90vw,420px);margin:15px auto;border:4px solid white;border-radius:22px;background:#20243a;overflow:hidden}
+canvas{width:100%;height:100%}
+#progress{height:14px;background:#34394e;border-radius:20px;overflow:hidden;margin:12px}
+#bar{height:100%;width:0;background:#54e69a;transition:width .3s}
+#percent{font-size:20px;font-weight:bold}
+input{width:100%;padding:16px;border-radius:12px;border:0;font-size:18px}
+#suggestions{background:#252b42;border-radius:12px;margin-top:5px;overflow:hidden}
+.suggestion{padding:12px;border-bottom:1px solid #424a65;cursor:pointer}
+.suggestion:active{background:#4e9bff}
+#guesses{margin:15px}
+#history{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.tag{background:#34394e;padding:8px 12px;border-radius:10px}
+#end{display:none;position:fixed;inset:0;background:#111528;z-index:5;align-items:center;justify-content:center;flex-direction:column;padding:20px}
+#end.show{display:flex}
+#end h1{font-size:65px;margin:8px}
+#end.win h1{color:#55f29a}
+#end.lose h1{color:#ff6565}
+#answerCanvas{width:min(75vw,330px);height:min(75vw,330px);border-radius:20px;border:4px solid white}
+button{background:#4e9bff;border:0;color:white;padding:15px 30px;font-size:19px;font-weight:bold;border-radius:12px;margin-top:15px}
 </style>
 </head>
 <body>
-<header>
-<h1>DOODLE!</h1>
-<div class="sub">Can you discover the mystery doodle?</div>
-</header>
+<header>DOODLE!</header>
+<main>
+<h2>Guess the mystery doodle!</h2>
+<p>You have 6 guesses. Find the matching artwork!</p>
 
-<main id="game">
-<div class="panel">
-<div class="label">MYSTERY DOODLE</div>
-<canvas id="picture" width="300" height="300"></canvas>
-<div id="percentage">0% REVEALED</div>
-<div class="bar"><div id="barFill"></div></div>
-<div id="guesses"></div>
-<div class="label">GUESSES LEFT</div>
-</div>
+<div id="picture"><canvas id="board" width="300" height="300"></canvas></div>
+<div id="percent">0% revealed</div>
+<div id="progress"><div id="bar"></div></div>
+<div id="guesses">Guesses left: <span id="left">6</span></div>
 
-<div class="panel">
-<div class="label">MAKE YOUR GUESS</div>
-<div class="controls">
-<input id="answer" placeholder="Type a doodle name..." autocomplete="off">
+<input id="search" placeholder="Type a doodle name..." autocomplete="off">
 <div id="suggestions"></div>
-</div>
-<button id="guessBtn" onclick="makeGuess()">SUBMIT GUESS</button>
-<div id="message">You have 6 guesses. Good luck!</div>
-</div>
-
-<div class="panel">
-<div class="label">YOUR GUESSES</div>
+<h3>Your guesses</h3>
 <div id="history"></div>
-</div>
-<div class="small">500 DOODLES • 6 GUESSES • FIND THE IMAGE</div>
 </main>
 
-<div id="endScreen">
-<h2 id="endTitle">WIN!</h2>
-<div id="endSubtitle"></div>
-<canvas id="endImage" width="300" height="300"></canvas>
-<div id="endName"></div>
-<button id="playAgain" onclick="startGame()">PLAY AGAIN</button>
+<div id="end">
+<h1 id="result">WIN!</h1>
+<canvas id="answerCanvas" width="300" height="300"></canvas>
+<h2 id="answer"></h2>
+<button onclick="newGame()">PLAY AGAIN</button>
 </div>
 
 <script>
 const objects=[
-["Apple","🍎"],["Banana","🍌"],["Cherry","🍒"],["Grape","🍇"],
-["Watermelon","🍉"],["Strawberry","🍓"],["Orange","🍊"],["Pear","🍐"],
-["Peach","🍑"],["Pineapple","🍍"],["Carrot","🥕"],["Corn","🌽"],
-["Mushroom","🍄"],["Cactus","🌵"],["Flower","🌸"],["Sunflower","🌻"],
-["Rose","🌹"],["Tree","🌳"],["Leaf","🍃"],["Cloud","☁️"],
-["Sun","☀️"],["Moon","🌙"],["Star","⭐"],["Rainbow","🌈"],
-["Lightning","⚡"],["Fire","🔥"],["Snowflake","❄️"],["Heart","❤️"],
-["Butterfly","🦋"],["Bee","🐝"],["Ladybug","🐞"],["Fish","🐟"],
-["Shark","🦈"],["Whale","🐳"],["Octopus","🐙"],["Turtle","🐢"],
-["Frog","🐸"],["Cat","🐱"],["Dog","🐶"],["Fox","🦊"],
-["Panda","🐼"],["Bear","🐻"],["Lion","🦁"],["Tiger","🐯"],
-["Monkey","🐵"],["Rabbit","🐰"],["Owl","🦉"],["Penguin","🐧"],
-["Robot","🤖"],["Ghost","👻"]
+["Cat","🐱"],["Dog","🐶"],["Fox","🦊"],["Bear","🐻"],["Panda","🐼"],
+["Rabbit","🐰"],["Frog","🐸"],["Lion","🦁"],["Tiger","🐯"],["Monkey","🐵"],
+["Pig","🐷"],["Cow","🐮"],["Mouse","🐭"],["Hamster","🐹"],["Koala","🐨"],
+["Chicken","🐔"],["Penguin","🐧"],["Owl","🦉"],["Duck","🦆"],["Eagle","🦅"],
+["Butterfly","🦋"],["Bee","🐝"],["Ladybug","🐞"],["Spider","🕷️"],["Snail","🐌"],
+["Turtle","🐢"],["Dinosaur","🦖"],["Dragon","🐉"],["Unicorn","🦄"],["Whale","🐳"],
+["Dolphin","🐬"],["Shark","🦈"],["Octopus","🐙"],["Crab","🦀"],["Fish","🐟"],
+["Apple","🍎"],["Banana","🍌"],["Cherry","🍒"],["Strawberry","🍓"],["Watermelon","🍉"],
+["Pizza","🍕"],["Burger","🍔"],["Donut","🍩"],["Cake","🎂"],["Ice Cream","🍦"],
+["Star","⭐"],["Moon","🌙"],["Sun","☀️"],["Heart","❤️"],["Flower","🌸"]
 ];
-
 const palettes=[
-["Ruby","#ff4545","#ffb2a3","#a81738"],
-["Ocean","#2389df","#75e4f4","#174b9b"],
-["Forest","#35b86b","#a3e77a","#176341"],
-["Candy","#ed69bd","#ffd0e8","#9c3baf"],
-["Sunset","#ff873b","#ffe16b","#d83f55"],
-["Lavender","#a77aff","#e2c5ff","#6946b8"],
-["Lemon","#e8c936","#fff5a1","#a28b18"],
-["Aqua","#25c9c5","#b4fff1","#187e99"],
-["Berry","#a93273","#ff9ac4","#5a205d"],
-["Galaxy","#5650c9","#9a8cff","#29265e"]
+["#ff6b6b","#ffe66d"],["#5ec8ff","#9b8cff"],
+["#6ee7a8","#b6f36b"],["#ff9de2","#ffcf8b"],
+["#aa85ff","#63e5e5"],["#ffad5c","#ff718d"],
+["#6c91ff","#80f0d0"],["#f58bff","#ffe68b"],
+["#78dce8","#b7a0ff"],["#ff829e","#9bf0a7"]
 ];
+let doodles=[],target,guesses=[],revealed=new Set(),ended=false;
 
-const doodles=[];
-objects.forEach(([name,emoji])=>{
- palettes.forEach(p=>{
-  doodles.push({name:p[0]+" "+name,emoji,palette:p});
+objects.forEach((o,i)=>{
+ palettes.forEach((p,j)=>{
+ doodles.push({name:pName(o[0],j),emoji:o[1],colors:p,index:i,variant:j});
  });
 });
-
-const canvas=document.getElementById("picture");
-const ctx=canvas.getContext("2d");
-const answer=document.getElementById("answer");
-const message=document.getElementById("message");
-const suggestions=document.getElementById("suggestions");
-
-let target,attempts,finished,used,revealed,targetPixels,pixelCount;
-
-function rounded(c,x,y,w,h,r){
- c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+function pName(name,j){
+ return name+" "+["Rainbow","Sunset","Ocean","Mint","Candy","Fire","Dream","Magic","Crystal","Neon"][j];
 }
 
-function makeArt(d){
+function subjectCanvas(d){
  const c=document.createElement("canvas");
- c.width=300;c.height=300;
+ c.width=c.height=300;
  const x=c.getContext("2d");
- const p=d.palette;
-
- // Colorful illustrated background
- const gradient=x.createLinearGradient(0,0,300,300);
- gradient.addColorStop(0,p[1]);
- gradient.addColorStop(1,p[3]);
- x.fillStyle=gradient;
- rounded(x,5,5,290,290,35);
-
- // Decorative circles
- x.globalAlpha=.22;
- x.fillStyle="#ffffff";
- x.beginPath();x.arc(42,45,25,0,Math.PI*2);x.fill();
- x.beginPath();x.arc(260,240,38,0,Math.PI*2);x.fill();
- x.beginPath();x.arc(240,45,13,0,Math.PI*2);x.fill();
- x.globalAlpha=1;
-
- // Inner illustration frame
- x.fillStyle="rgba(255,255,255,.16)";
- rounded(x,22,22,256,256,28);
-
- // Decorative sparkles
- x.fillStyle=p[2];
- for(const [sx,sy] of [[55,100],[240,90],[65,230],[245,215]]){
-  x.beginPath();
-  x.arc(sx,sy,5,0,Math.PI*2);
-  x.fill();
-  x.fillRect(sx-2,sy-10,4,20);
-  x.fillRect(sx-10,sy-2,20,4);
- }
-
- // Shadow
- x.fillStyle="rgba(0,0,0,.22)";
- x.beginPath();x.ellipse(150,224,70,13,0,0,Math.PI*2);x.fill();
-
- // Main colorful doodle
- x.textAlign="center";
- x.textBaseline="middle";
- x.font="155px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
- x.shadowColor="rgba(0,0,0,.3)";
- x.shadowBlur=12;
- x.fillText(d.emoji,150,145);
- x.shadowBlur=0;
-
- // Extra colorful details
- x.strokeStyle=p[2];
- x.lineWidth=5;
- x.beginPath();x.arc(150,150,91,.3,2.7);x.stroke();
- x.fillStyle="#ffffff";
- x.font="bold 17px Arial";
- x.fillText("✦",150,255);
-
+ x.textAlign="center";x.textBaseline="middle";
+ x.font="130px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
+ x.fillText(d.emoji,150,150);
  return c;
 }
-
-function getPixels(art){
- const data=art.getContext("2d").getImageData(0,0,300,300).data;
- const pixels=new Uint8Array(10000);
- for(let y=0;y<100;y++){
-  for(let x=0;x<100;x++){
-   pixels[y*100+x]=data[((y*3)*300+x*3)*4+3]>35?1:0;
+function artCanvas(d){
+ const c=document.createElement("canvas");
+ c.width=c.height=300;
+ const x=c.getContext("2d");
+ const g=x.createLinearGradient(0,0,300,300);
+ g.addColorStop(0,d.colors[0]);g.addColorStop(1,d.colors[1]);
+ x.fillStyle=g;x.fillRect(0,0,300,300);
+ for(let i=0;i<12;i++){
+  x.fillStyle="rgba(255,255,255,.22)";
+  x.beginPath();x.arc((i*83+27)%300,(i*137+42)%300,5+i%3*3,0,Math.PI*2);x.fill();
+ }
+ x.drawImage(subjectCanvas(d),0,0);
+ return c;
+}
+function mask(d){
+ const c=subjectCanvas(d);
+ const x=c.getContext("2d");
+ const data=x.getImageData(0,0,300,300).data;
+ const result=new Uint8Array(300*300);
+ for(let i=0;i<result.length;i++)result[i]=data[i*4+3]>20?1:0;
+ return result;
+}
+function drawBoard(){
+ const c=document.getElementById("board"),x=c.getContext("2d");
+ x.clearRect(0,0,300,300);
+ x.fillStyle="#20243a";x.fillRect(0,0,300,300);
+ if(!revealed.size){
+  x.fillStyle="#fff";x.textAlign="center";x.font="bold 22px Arial";
+  x.fillText("???",150,160);
+  return;
+ }
+ const art=artCanvas(target);
+ const temp=document.createElement("canvas");
+ temp.width=temp.height=300;
+ temp.getContext("2d").drawImage(art,0,0);
+ const image=temp.getContext("2d").getImageData(0,0,300,300);
+ const pixels=image.data;
+ for(let i=0;i<90000;i++){
+  if(!revealed.has(i)){
+   pixels[i*4+3]=0;
   }
  }
- return pixels;
+ temp.getContext("2d").putImageData(image,0,0);
+ x.drawImage(temp,0,0);
 }
-
-function drawMystery(){
- ctx.clearRect(0,0,300,300);
- ctx.fillStyle="#090a0e";
- ctx.fillRect(0,0,300,300);
- const art=makeArt(target);
- const data=art.getContext("2d").getImageData(0,0,300,300).data;
-
- for(const pixel of revealed){
-  const py=Math.floor(pixel/100),px=pixel%100;
-  for(let dy=0;dy<3;dy++){
-   for(let dx=0;dx<3;dx++){
-    const i=((py*3+dy)*300+(px*3+dx))*4;
-    if(data[i+3]>0){
-     ctx.fillStyle=`rgba(${data[i]},${data[i+1]},${data[i+2]},${data[i+3]/255})`;
-     ctx.fillRect(px*3+dx,py*3+dy,1,1);
-    }
-   }
+function revealFromGuess(guess){
+ const a=mask(target),b=mask(guess);
+ let overlap=0,total=0;
+ for(let i=0;i<a.length;i++){
+  if(a[i])total++;
+  if(a[i]&&b[i]){
+   revealed.add(i);overlap++;
   }
  }
+ return total?Math.round(overlap/total*100):0;
 }
-
-function revealAll(){
- for(let i=0;i<10000;i++){
-  if(targetPixels[i])revealed.add(i);
- }
- drawMystery();
- updatePercentage();
+function update(){
+ drawBoard();
+ const total=mask(target).reduce((a,b)=>a+b,0);
+ const pct=Math.round(revealed.size/total*100);
+ document.getElementById("percent").textContent=pct+"% revealed";
+ document.getElementById("bar").style.width=pct+"%";
+ document.getElementById("left").textContent=6-guesses.length;
 }
-
-function updatePercentage(){
- const percent=Math.round(revealed.size/pixelCount*100)||0;
- document.getElementById("percentage").textContent=percent+"% REVEALED";
- document.getElementById("barFill").style.width=percent+"%";
+function choose(name){
+ if(ended)return;
+ const guess=doodles.find(d=>d.name.toLowerCase()===name.toLowerCase());
+ if(!guess||guesses.includes(guess.name))return;
+ guesses.push(guess.name);
+ document.getElementById("search").value="";
+ document.getElementById("suggestions").innerHTML="";
+ const tag=document.createElement("span");
+ tag.className="tag";tag.textContent=guess.name;
+ document.getElementById("history").appendChild(tag);
+ revealFromGuess(guess);
+ update();
+ if(guess.name===target.name){finish(true);return;}
+ if(guesses.length>=6)finish(false);
 }
-
-function updateDots(){
- const box=document.getElementById("guesses");
- box.innerHTML="";
- for(let i=0;i<6;i++){
-  const dot=document.createElement("div");
-  dot.className="dot"+(i<attempts?" used":"");
-  box.appendChild(dot);
- }
+function finish(won){
+ ended=true;
+ const end=document.getElementById("end");
+ end.className="show "+(won?"win":"lose");
+ document.getElementById("result").textContent=won?"WIN!":"OOF!";
+ document.getElementById("answer").textContent="It was "+target.name+"!";
+ const c=document.getElementById("answerCanvas");
+ c.getContext("2d").drawImage(artCanvas(target),0,0);
 }
-
-function startGame(){
+function newGame(){
  target=doodles[Math.floor(Math.random()*doodles.length)];
- targetPixels=getPixels(makeArt(target));
- pixelCount=targetPixels.reduce((a,b)=>a+b,0);
- attempts=0;used=[];revealed=new Set();finished=false;
- answer.value="";answer.disabled=false;
- document.getElementById("guessBtn").disabled=false;
- document.getElementById("endScreen").style.display="none";
- document.getElementById("endScreen").className="";
+ guesses=[];revealed=new Set();ended=false;
  document.getElementById("history").innerHTML="";
- suggestions.innerHTML="";
- suggestions.style.display="none";
- message.textContent="You have 6 guesses. Good luck!";
- updateDots();updatePercentage();drawMystery();
+ document.getElementById("search").value="";
+ document.getElementById("end").className="";
+ update();
 }
-
-function showSuggestions(){
- suggestions.innerHTML="";
- const query=answer.value.trim().toLowerCase();
- if(!query){suggestions.style.display="none";return}
- const matches=doodles.filter(d=>d.name.toLowerCase().includes(query)).slice(0,12);
- if(!matches.length){suggestions.style.display="none";return}
- matches.forEach(d=>{
+const input=document.getElementById("search");
+input.addEventListener("input",()=>{
+ const q=input.value.toLowerCase().trim();
+ const box=document.getElementById("suggestions");
+ box.innerHTML="";
+ if(!q)return;
+ doodles.filter(d=>d.name.toLowerCase().includes(q)&&!guesses.includes(d.name)).slice(0,8).forEach(d=>{
   const item=document.createElement("div");
-  item.className="suggestion";
-  item.textContent=d.emoji+" "+d.name;
-  item.onclick=()=>{
-   answer.value=d.name;
-   suggestions.style.display="none";
-   answer.focus();
-  };
-  suggestions.appendChild(item);
+  item.className="suggestion";item.textContent=d.name+" "+d.emoji;
+  item.onclick=()=>choose(d.name);
+  box.appendChild(item);
  });
- suggestions.style.display="block";
-}
-
-answer.addEventListener("input",showSuggestions);
-answer.addEventListener("keydown",e=>{
+});
+input.addEventListener("keydown",e=>{
  if(e.key==="Enter"){
-  e.preventDefault();
-  suggestions.style.display="none";
-  makeGuess();
+  const first=document.querySelector(".suggestion");
+  if(first)first.click();
  }
 });
-document.addEventListener("click",e=>{
- if(!e.target.closest(".controls"))suggestions.style.display="none";
-});
-
-function addHistory(d,percent){
- const row=document.createElement("div");
- row.className="historyRow";
- const preview=document.createElement("canvas");
- preview.width=100;preview.height=100;
- preview.getContext("2d").drawImage(makeArt(d),0,0,100,100);
- const text=document.createElement("span");
- text.textContent=d.name+" — "+percent+"% overlap";
- row.appendChild(preview);
- row.appendChild(text);
- document.getElementById("history").prepend(row);
-}
-
-function makeGuess(){
- if(finished)return;
- const selected=doodles.find(d=>d.name.toLowerCase()===answer.value.trim().toLowerCase());
- if(!selected){message.textContent="Choose a doodle from the suggestions!";return}
- if(used.includes(selected.name)){message.textContent="You already guessed that one!";return}
-
- used.push(selected.name);
- attempts++;
- const guessPixels=getPixels(makeArt(selected));
- let matches=0;
-
- for(let i=0;i<10000;i++){
-  if(targetPixels[i]&&guessPixels[i]){
-   revealed.add(i);
-   matches++;
-  }
- }
-
- const overlap=Math.round(matches/pixelCount*100);
- addHistory(selected,overlap);
- drawMystery();updatePercentage();updateDots();
- answer.value="";
-
- if(selected.name===target.name){endGame(true);return}
- if(attempts>=6){endGame(false);return}
- message.textContent="Not quite! "+(6-attempts)+" guesses left.";
-}
-
-function endGame(won){
- finished=true;
- answer.disabled=true;
- document.getElementById("guessBtn").disabled=true;
- suggestions.style.display="none";
- revealAll();
-
- const screen=document.getElementById("endScreen");
- screen.className=won?"win":"lose";
- screen.style.display="flex";
-
- document.getElementById("endTitle").textContent=won?"WIN!":"OOF!";
- document.getElementById("endSubtitle").textContent=won?
- "YOU FOUND THE DOODLE!":"OUT OF GUESSES!";
- document.getElementById("endName").textContent="The answer was: "+target.name;
-
- const endCanvas=document.getElementById("endImage");
- const endCtx=endCanvas.getContext("2d");
- endCtx.clearRect(0,0,300,300);
- endCtx.drawImage(makeArt(target),0,0,300,300);
-}
-
-startGame();
+newGame();
 </script>
 </body>
 </html>
