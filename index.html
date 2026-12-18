@@ -7,211 +7,705 @@
 <title>DOODLE!</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101323;color:white;font-family:Arial,sans-serif;text-align:center}
-header{padding:20px;font-size:34px;font-weight:900;color:#ffdc55}
-main{max-width:650px;margin:auto;padding:15px}
-h2{margin:8px}
-#picture{width:min(90vw,420px);height:min(90vw,420px);margin:15px auto;border:4px solid white;border-radius:22px;background:#20243a;overflow:hidden}
-canvas{width:100%;height:100%}
-#progress{height:14px;background:#34394e;border-radius:20px;overflow:hidden;margin:12px}
-#bar{height:100%;width:0;background:#54e69a;transition:width .3s}
-#percent{font-size:20px;font-weight:bold}
-input{width:100%;padding:16px;border-radius:12px;border:0;font-size:18px}
-#suggestions{background:#252b42;border-radius:12px;margin-top:5px;overflow:hidden}
-.suggestion{padding:12px;border-bottom:1px solid #424a65;cursor:pointer}
-.suggestion:active{background:#4e9bff}
-#guesses{margin:15px}
-#history{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
-.tag{background:#34394e;padding:8px 12px;border-radius:10px}
-#end{display:none;position:fixed;inset:0;background:#111528;z-index:5;align-items:center;justify-content:center;flex-direction:column;padding:20px}
-#end.show{display:flex}
-#end h1{font-size:65px;margin:8px}
-#end.win h1{color:#55f29a}
-#end.lose h1{color:#ff6565}
-#answerCanvas{width:min(75vw,330px);height:min(75vw,330px);border-radius:20px;border:4px solid white}
-button{background:#4e9bff;border:0;color:white;padding:15px 30px;font-size:19px;font-weight:bold;border-radius:12px;margin-top:15px}
+body{
+ margin:0;min-height:100vh;padding:20px 12px;
+ font-family:Arial,sans-serif;color:white;text-align:center;
+ background:linear-gradient(to bottom,#1a3961,#122845);
+}
+.app{max-width:520px;margin:auto}
+h1{font-size:42px;letter-spacing:4px;margin:8px}
+.subtitle{color:#c6d8ef;margin-bottom:20px}
+.panel{
+ background:#203e63;border:1px solid #45658b;
+ border-radius:18px;padding:16px;margin-bottom:14px
+}
+.artbox{
+ width:100%;max-width:330px;aspect-ratio:1;margin:auto;
+ background:#172f4e;border:2px solid #52749b;
+ border-radius:14px;overflow:hidden;
+ animation:gentlePulse 3s ease-in-out infinite;
+}
+canvas{width:100%;height:100%;display:block}
+.stats{display:flex;justify-content:space-between;margin:12px 2px}
+.progress{height:12px;background:#102640;border-radius:20px;overflow:hidden}
+.progressFill{
+ height:100%;width:0;background:#4e9bff;
+ transition:width .25s ease;
+}
+input{
+ width:100%;padding:15px;border:2px solid #54769d;
+ border-radius:12px;background:#132c49;color:white;
+ font-size:17px;outline:none
+}
+input::placeholder{color:#a8bdd5}
+.suggestions{
+ display:none;text-align:left;background:#142e4d;
+ border:1px solid #52749b;border-radius:10px;
+ margin-top:6px;overflow:hidden;max-height:220px;overflow-y:auto
+}
+.suggestion{padding:12px;cursor:pointer;border-bottom:1px solid #345474}
+.suggestion:hover{background:#31577e}
+button{
+ border:0;border-radius:11px;padding:14px 24px;
+ font-size:17px;font-weight:bold;cursor:pointer;
+ color:white;background:#4e9bff;
+ transition:transform .15s ease,filter .15s ease;
+}
+button:active{transform:scale(.92)}
+.guesses{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.guess{background:#142e4d;padding:8px 12px;border-radius:20px;font-size:13px}
+#message{min-height:24px;margin-top:12px;color:#d8e9ff}
+#loading{font-size:13px;color:#c6d8ef;margin-top:10px}
+
+/* GAME ANIMATIONS */
+@keyframes gentlePulse{
+ 0%,100%{transform:scale(1)}
+ 50%{transform:scale(1.018)}
+}
+@keyframes wrongShake{
+ 0%,100%{transform:translateX(0)}
+ 20%{transform:translateX(-9px)}
+ 40%{transform:translateX(9px)}
+ 60%{transform:translateX(-6px)}
+ 80%{transform:translateX(6px)}
+}
+.artbox.shake{animation:wrongShake .42s ease}
+@keyframes revealFlash{
+ from{opacity:.45}
+ to{opacity:1}
+}
+#reveal.revealFlash{animation:revealFlash .35s ease}
+
+/* ENDING SCREENS */
+#overlay{
+ display:none;
+ position:fixed;
+ inset:0;
+ z-index:999999;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ overflow-y:auto;
+ text-align:center;
+ opacity:1;
+}
+#overlay.win{
+ background:linear-gradient(145deg,#075b42,#102f43);
+}
+#overlay.lose{
+ background:linear-gradient(145deg,#751e32,#29162e);
+}
+@keyframes screenFade{
+ from{opacity:0}
+ to{opacity:1}
+}
+#overlay.show{
+ animation:screenFade .45s ease both;
+}
+#endContent{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ width:100%;
+ max-width:420px;
+ position:relative;
+ z-index:10;
+}
+@keyframes winPop{
+ 0%{opacity:0;transform:scale(.55)}
+ 70%{opacity:1;transform:scale(1.08)}
+ 100%{opacity:1;transform:scale(1)}
+}
+@keyframes loseDrop{
+ 0%{opacity:0;transform:translateY(-100px) scale(.85)}
+ 65%{opacity:1;transform:translateY(12px) scale(1.02)}
+ 80%{transform:translateY(-5px)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+#overlay.win #endContent{
+ animation:winPop .65s cubic-bezier(.2,.8,.2,1) both;
+}
+#overlay.lose #endContent{
+ animation:loseDrop .65s ease both;
+}
+#endTitle{
+ display:block!important;
+ visibility:visible!important;
+ position:relative;
+ z-index:1000001;
+ font-size:58px;
+ line-height:1.15;
+ font-weight:1000;
+ margin:0 0 12px;
+}
+#endSubtitle{
+ display:block!important;
+ visibility:visible!important;
+ position:relative;
+ z-index:20;
+ font-size:18px;
+ font-weight:bold;
+ margin-bottom:18px;
+}
+#overlay.win #endTitle{color:#75ffad!important}
+#overlay.lose #endTitle{color:#ff8585!important}
+#overlay.win #endSubtitle{color:white!important}
+#overlay.lose #endSubtitle{color:white!important}
+.endArt{
+ width:280px;
+ height:280px;
+ max-width:85vw;
+ max-height:85vw;
+ margin:10px auto 20px;
+ background:#172f4e;
+ border:3px solid #ffffff80;
+ border-radius:18px;
+ overflow:hidden;
+}
+#restart{
+ display:block;
+ position:relative;
+ z-index:20;
+ background:#4e9bff;
+ width:200px;
+ margin:5px auto;
+}
+#restart:hover{filter:brightness(1.12)}
+
+/* WIN CONFETTI */
+.confetti{
+ position:absolute;
+ top:-25px;
+ width:11px;
+ height:17px;
+ border-radius:3px;
+ pointer-events:none;
+ z-index:2;
+ animation:confettiFall 2.8s ease-in forwards;
+}
+@keyframes confettiFall{
+ 0%{transform:translateY(-20px) rotate(0deg);opacity:1}
+ 100%{transform:translateY(110vh) rotate(720deg);opacity:0}
+}
 </style>
 </head>
 <body>
-<header>DOODLE!</header>
-<main>
-<h2>Guess the mystery doodle!</h2>
-<p>You have 6 guesses. Find the matching artwork!</p>
 
-<div id="picture"><canvas id="board" width="300" height="300"></canvas></div>
-<div id="percent">0% revealed</div>
-<div id="progress"><div id="bar"></div></div>
-<div id="guesses">Guesses left: <span id="left">6</span></div>
+<div class="app">
+ <h1>DOODLE!</h1>
+ <div class="subtitle">Guess the mystery doodle!</div>
 
-<input id="search" placeholder="Type a doodle name..." autocomplete="off">
-<div id="suggestions"></div>
-<h3>Your guesses</h3>
-<div id="history"></div>
-</main>
+ <div class="panel">
+  <div class="artbox" id="artbox">
+   <canvas id="reveal" width="300" height="300"></canvas>
+  </div>
+  <div class="stats">
+   <span>Guesses: <b id="guessCount">0</b>/6</span>
+   <span>Revealed: <b id="percent">0%</b></span>
+  </div>
+  <div class="progress">
+   <div class="progressFill" id="progress"></div>
+  </div>
+ </div>
 
-<div id="end">
-<h1 id="result">WIN!</h1>
-<canvas id="answerCanvas" width="300" height="300"></canvas>
-<h2 id="answer"></h2>
-<button onclick="newGame()">PLAY AGAIN</button>
+ <div class="panel">
+  <input id="search" placeholder="Search any emoji..." autocomplete="off" disabled>
+  <div class="suggestions" id="suggestions"></div>
+  <div id="message">Loading emoji collection...</div>
+  <div id="loading">Loading...</div>
+ </div>
+
+ <div class="panel">
+  <b>Your guesses</b>
+  <div class="guesses" id="guesses" style="margin-top:12px"></div>
+ </div>
+</div>
+
+<div id="overlay">
+ <div id="endContent">
+  <div id="endTitle">U WON!</div>
+  <div id="endSubtitle">You guessed the mystery doodle!</div>
+  <div class="endArt">
+   <canvas id="endCanvas" width="300" height="300"></canvas>
+  </div>
+  <button id="restart">Restart</button>
+ </div>
 </div>
 
 <script>
-const objects=[
-["Cat","🐱"],["Dog","🐶"],["Fox","🦊"],["Bear","🐻"],["Panda","🐼"],
-["Rabbit","🐰"],["Frog","🐸"],["Lion","🦁"],["Tiger","🐯"],["Monkey","🐵"],
-["Pig","🐷"],["Cow","🐮"],["Mouse","🐭"],["Hamster","🐹"],["Koala","🐨"],
-["Chicken","🐔"],["Penguin","🐧"],["Owl","🦉"],["Duck","🦆"],["Eagle","🦅"],
-["Butterfly","🦋"],["Bee","🐝"],["Ladybug","🐞"],["Spider","🕷️"],["Snail","🐌"],
-["Turtle","🐢"],["Dinosaur","🦖"],["Dragon","🐉"],["Unicorn","🦄"],["Whale","🐳"],
-["Dolphin","🐬"],["Shark","🦈"],["Octopus","🐙"],["Crab","🦀"],["Fish","🐟"],
-["Apple","🍎"],["Banana","🍌"],["Cherry","🍒"],["Strawberry","🍓"],["Watermelon","🍉"],
-["Pizza","🍕"],["Burger","🍔"],["Donut","🍩"],["Cake","🎂"],["Ice Cream","🍦"],
-["Star","⭐"],["Moon","🌙"],["Sun","☀️"],["Heart","❤️"],["Flower","🌸"]
-];
-const palettes=[
-["#ff6b6b","#ffe66d"],["#5ec8ff","#9b8cff"],
-["#6ee7a8","#b6f36b"],["#ff9de2","#ffcf8b"],
-["#aa85ff","#63e5e5"],["#ffad5c","#ff718d"],
-["#6c91ff","#80f0d0"],["#f58bff","#ffe68b"],
-["#78dce8","#b7a0ff"],["#ff829e","#9bf0a7"]
-];
-let doodles=[],target,guesses=[],revealed=new Set(),ended=false;
+const SIZE=300;
+const $=id=>document.getElementById(id);
 
-objects.forEach((o,i)=>{
- palettes.forEach((p,j)=>{
- doodles.push({name:pName(o[0],j),emoji:o[1],colors:p,index:i,variant:j});
- });
-});
-function pName(name,j){
- return name+" "+["Rainbow","Sunset","Ocean","Mint","Candy","Fire","Dream","Magic","Crystal","Neon"][j];
-}
+const reveal=$("reveal");
+const revealCtx=reveal.getContext("2d");
+const endCanvas=$("endCanvas");
+const endCtx=endCanvas.getContext("2d");
+const overlay=$("overlay");
+const search=$("search");
+const suggestions=$("suggestions");
+const artbox=$("artbox");
 
-function subjectCanvas(d){
- const c=document.createElement("canvas");
- c.width=c.height=300;
- const x=c.getContext("2d");
- x.textAlign="center";x.textBaseline="middle";
- x.font="130px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";
- x.fillText(d.emoji,150,150);
- return c;
-}
-function artCanvas(d){
- const c=document.createElement("canvas");
- c.width=c.height=300;
- const x=c.getContext("2d");
- const g=x.createLinearGradient(0,0,300,300);
- g.addColorStop(0,d.colors[0]);g.addColorStop(1,d.colors[1]);
- x.fillStyle=g;x.fillRect(0,0,300,300);
- for(let i=0;i<12;i++){
-  x.fillStyle="rgba(255,255,255,.22)";
-  x.beginPath();x.arc((i*83+27)%300,(i*137+42)%300,5+i%3*3,0,Math.PI*2);x.fill();
+let doodles=[];
+let target=null;
+let targetArt=null;
+let guesses=[];
+let revealed=null;
+let revealAlpha=null;
+let ended=false;
+let cache=new Map();
+let revealAnimation=null;
+let confettiTimer=null;
+
+/* Backup emoji collection */
+const fallback=[
+["Grinning Face","😀"],["Grinning Face With Big Eyes","😃"],
+["Grinning Face With Smiling Eyes","😄"],["Beaming Face","😁"],
+["Grinning Squinting Face","😆"],["Grinning Face With Sweat","😅"],
+["Rolling On The Floor Laughing","🤣"],["Face With Tears Of Joy","😂"],
+["Slightly Smiling Face","🙂"],["Upside Down Face","🙃"],
+["Smiling Face With Smiling Eyes","😊"],["Smiling Face With Hearts","🥰"],
+["Heart Eyes","😍"],["Kissing Face","😘"],["Face With Sunglasses","😎"],
+["Winking Face","😉"],["Zany Face","🤪"],["Crazy Face","😜"],
+["Star Struck","🤩"],["Crying Face","😢"],["Loudly Crying Face","😭"],
+["Angry Face","😠"],["Thinking Face","🤔"],["Shushing Face","🤫"],
+["Robot Face","🤖"],["Ghost","👻"],["Alien","👽"],
+["Skull","💀"],["Clown Face","🤡"],["Poop","💩"],
+["Cat","🐱"],["Dog","🐶"],["Mouse","🐭"],["Hamster","🐹"],
+["Rabbit","🐰"],["Fox","🦊"],["Bear","🐻"],["Panda","🐼"],
+["Koala","🐨"],["Tiger","🐯"],["Lion","🦁"],["Cow","🐮"],
+["Pig","🐷"],["Frog","🐸"],["Monkey","🐵"],["Chicken","🐔"],
+["Penguin","🐧"],["Bird","🐦"],["Duck","🦆"],["Eagle","🦅"],
+["Owl","🦉"],["Bat","🦇"],["Wolf","🐺"],["Boar","🐗"],
+["Horse","🐴"],["Unicorn","🦄"],["Bee","🐝"],["Butterfly","🦋"],
+["Snail","🐌"],["Ladybug","🐞"],["Ant","🐜"],["Spider","🕷️"],
+["Scorpion","🦂"],["Turtle","🐢"],["Snake","🐍"],["Lizard","🦎"],
+["T Rex","🦖"],["Sauropod","🦕"],["Octopus","🐙"],["Squid","🦑"],
+["Shrimp","🦐"],["Lobster","🦞"],["Crab","🦀"],["Tropical Fish","🐠"],
+["Fish","🐟"],["Blowfish","🐡"],["Dolphin","🐬"],["Whale","🐳"],
+["Shark","🦈"],["Crocodile","🐊"],["Elephant","🐘"],["Giraffe","🦒"],
+["Zebra","🦓"],["Gorilla","🦍"],["Orangutan","🦧"],
+["Kangaroo","🦘"],["Hedgehog","🦔"],["Raccoon","🦝"],
+["Llama","🦙"],["Skunk","🦨"],["Otter","🦦"],["Sloth","🦥"],
+["Apple","🍎"],["Green Apple","🍏"],["Banana","🍌"],
+["Watermelon","🍉"],["Grapes","🍇"],["Strawberry","🍓"],
+["Blueberries","🫐"],["Cherry","🍒"],["Peach","🍑"],
+["Pineapple","🍍"],["Mango","🥭"],["Lemon","🍋"],
+["Pear","🍐"],["Orange","🍊"],["Coconut","🥥"],
+["Avocado","🥑"],["Carrot","🥕"],["Corn","🌽"],
+["Broccoli","🥦"],["Mushroom","🍄"],["Pizza","🍕"],
+["Burger","🍔"],["Fries","🍟"],["Hot Dog","🌭"],
+["Taco","🌮"],["Burrito","🌯"],["Sandwich","🥪"],
+["Popcorn","🍿"],["Donut","🍩"],["Cookie","🍪"],
+["Cake","🎂"],["Cupcake","🧁"],["Chocolate","🍫"],
+["Ice Cream","🍦"],["Lollipop","🍭"],["Candy","🍬"],
+["Bread","🍞"],["Cheese","🧀"],["Egg","🥚"],
+["Milk","🥛"],["Coffee","☕"],["Tea","🍵"],
+["Sun","☀️"],["Moon","🌙"],["Star","⭐"],
+["Rainbow","🌈"],["Cloud","☁️"],["Lightning","⚡"],
+["Fire","🔥"],["Water Wave","🌊"],["Snowflake","❄️"],
+["Flower","🌸"],["Rose","🌹"],["Sunflower","🌻"],
+["Tulip","🌷"],["Tree","🌳"],["Cactus","🌵"],
+["Palm Tree","🌴"],["Four Leaf Clover","🍀"],
+["Car","🚗"],["Taxi","🚕"],["Bus","🚌"],
+["Train","🚆"],["Airplane","✈️"],["Rocket","🚀"],
+["Helicopter","🚁"],["Bicycle","🚲"],["Motorcycle","🏍️"],
+["Boat","⛵"],["Ship","🚢"],["Tractor","🚜"],
+["House","🏠"],["Castle","🏰"],["School","🏫"],
+["Hospital","🏥"],["Bridge","🌉"],["Tent","⛺"],
+["Football","🏈"],["Soccer Ball","⚽"],["Basketball","🏀"],
+["Tennis","🎾"],["Baseball","⚾"],["Volleyball","🏐"],
+["Guitar","🎸"],["Piano","🎹"],["Microphone","🎤"],
+["Camera","📷"],["Phone","📱"],["Computer","💻"],
+["Television","📺"],["Watch","⌚"],["Light Bulb","💡"],
+["Key","🔑"],["Lock","🔒"],["Gift","🎁"],
+["Balloon","🎈"],["Trophy","🏆"],["Crown","👑"],
+["Heart","❤️"],["Blue Heart","💙"],["Green Heart","💚"],
+["Purple Heart","💜"],["Broken Heart","💔"],
+["Check Mark","✅"],["Cross Mark","❌"],["Question Mark","❓"],
+["Exclamation Mark","❗"],["Peace Symbol","☮️"],
+["Earth Globe","🌍"],["Earth Americas","🌎"],
+["Earth Asia","🌏"],["Globe With Meridians","🌐"],
+["Flag","🏳️"],["Rainbow Flag","🏳️‍🌈"],
+["United States Flag","🇺🇸"],["United Kingdom Flag","🇬🇧"],
+["Canada Flag","🇨🇦"],["Japan Flag","🇯🇵"],
+["France Flag","🇫🇷"],["Germany Flag","🇩🇪"]
+].map(([name,emoji])=>({name,emoji}));
+
+/* Load the Unicode emoji database */
+async function loadEmojis(){
+ try{
+  const urls=[
+   "https://unicode.org/Public/emoji/latest/emoji-test.txt",
+   "https://raw.githubusercontent.com/unicode-org/unicodetools/main/unicodetools/data/emoji/emoji-test.txt"
+  ];
+
+  let data=null;
+
+  for(const url of urls){
+   try{
+    const response=await fetch(url);
+    if(response.ok){
+     const candidate=await response.text();
+     if(candidate.includes("fully-qualified")){
+      data=candidate;
+      break;
+     }
+    }
+   }catch(e){}
+  }
+
+  if(!data)throw Error("Emoji list unavailable");
+
+  const found=new Map();
+
+  for(const line of data.split(/\r?\n/)){
+   const m=line.match(/^\s*([0-9A-F ]+)\s*;\s*fully-qualified\s*#\s*(\S+)\s+E[\d.]+\s+(.+?)\s*$/);
+   if(m&&!found.has(m[3])){
+    found.set(m[3],{name:m[3],emoji:m[2]});
+   }
+  }
+
+  if(!found.size)throw Error("No emojis found");
+
+  for(const item of fallback){
+   if(!found.has(item.name)){
+    found.set(item.name,item);
+   }
+  }
+
+  doodles=[...found.values()];
+  $("loading").textContent=doodles.length+" emojis loaded!";
+ }catch(e){
+  doodles=fallback;
+  $("loading").textContent="Backup emoji collection loaded: "+doodles.length+" emojis.";
  }
- x.drawImage(subjectCanvas(d),0,0);
- return c;
+
+ search.disabled=false;
+ newGame();
 }
-function mask(d){
- const c=subjectCanvas(d);
- const x=c.getContext("2d");
- const data=x.getImageData(0,0,300,300).data;
- const result=new Uint8Array(300*300);
- for(let i=0;i<result.length;i++)result[i]=data[i*4+3]>20?1:0;
+
+/* Create transparent emoji artwork */
+function makeArtwork(d){
+ if(cache.has(d.name))return cache.get(d.name);
+
+ const canvas=document.createElement("canvas");
+ canvas.width=SIZE;
+ canvas.height=SIZE;
+
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ ctx.clearRect(0,0,SIZE,SIZE);
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.font="165px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+ ctx.fillText(d.emoji,150,155);
+
+ const pixels=ctx.getImageData(0,0,SIZE,SIZE).data;
+ const result={pixels};
+ cache.set(d.name,result);
  return result;
 }
-function drawBoard(){
- const c=document.getElementById("board"),x=c.getContext("2d");
- x.clearRect(0,0,300,300);
- x.fillStyle="#20243a";x.fillRect(0,0,300,300);
- if(!revealed.size){
-  x.fillStyle="#fff";x.textAlign="center";x.font="bold 22px Arial";
-  x.fillText("???",150,160);
+
+/* Match both pixel position and color */
+function colorsMatch(a,b,i){
+ const p=i*4;
+ if(a[p+3]<100||b[p+3]<100)return false;
+
+ const tolerance=38;
+ return Math.abs(a[p]-b[p])<=tolerance &&
+        Math.abs(a[p+1]-b[p+1])<=tolerance &&
+        Math.abs(a[p+2]-b[p+2])<=tolerance;
+}
+
+/* Draw partially revealed image */
+function drawPartial(ctx){
+ if(!targetArt)return;
+
+ const img=ctx.createImageData(SIZE,SIZE);
+ const original=targetArt.pixels;
+
+ for(let i=0;i<SIZE*SIZE;i++){
+  if(revealed[i]&&revealAlpha[i]>0){
+   const p=i*4;
+   img.data[p]=original[p];
+   img.data[p+1]=original[p+1];
+   img.data[p+2]=original[p+2];
+   img.data[p+3]=Math.round(original[p+3]*revealAlpha[i]);
+  }
+ }
+ ctx.putImageData(img,0,0);
+}
+
+/* Animate newly matched pixels fading in */
+function animateReveal(){
+ if(revealAnimation)cancelAnimationFrame(revealAnimation);
+
+ function frame(){
+  let stillFading=false;
+
+  for(let i=0;i<SIZE*SIZE;i++){
+   if(revealed[i]&&revealAlpha[i]<1){
+    revealAlpha[i]=Math.min(1,revealAlpha[i]+.14);
+    if(revealAlpha[i]<1)stillFading=true;
+   }
+  }
+
+  drawPartial(revealCtx);
+
+  if(stillFading){
+   revealAnimation=requestAnimationFrame(frame);
+  }else{
+   revealAnimation=null;
+  }
+ }
+
+ revealAnimation=requestAnimationFrame(frame);
+}
+
+/* Full original mystery image for ending */
+function drawFullMystery(){
+ const img=endCtx.createImageData(SIZE,SIZE);
+ const original=targetArt.pixels;
+
+ for(let i=0;i<SIZE*SIZE;i++){
+  const p=i*4;
+  img.data[p]=original[p];
+  img.data[p+1]=original[p+1];
+  img.data[p+2]=original[p+2];
+  img.data[p+3]=original[p+3];
+ }
+ endCtx.putImageData(img,0,0);
+}
+
+function updatePercent(){
+ let total=0,shown=0;
+
+ for(let i=0;i<SIZE*SIZE;i++){
+  if(targetArt.pixels[i*4+3]>=100){
+   total++;
+   if(revealed[i])shown++;
+  }
+ }
+
+ const pct=total?Math.round(shown/total*100):0;
+ $("percent").textContent=pct+"%";
+ $("progress").style.width=pct+"%";
+}
+
+/* Wrong guess shake */
+function shakeArtwork(){
+ artbox.classList.remove("shake");
+ void artbox.offsetWidth;
+ artbox.classList.add("shake");
+}
+
+/* Win confetti */
+function launchConfetti(){
+ clearTimeout(confettiTimer);
+ document.querySelectorAll(".confetti").forEach(x=>x.remove());
+
+ const pieces=90;
+
+ for(let i=0;i<pieces;i++){
+  const piece=document.createElement("div");
+  piece.className="confetti";
+  piece.style.left=Math.random()*100+"%";
+  piece.style.animationDelay=(Math.random()*.8)+"s";
+  piece.style.animationDuration=(2+Math.random()*1.5)+"s";
+  piece.style.background=[
+   "#75ffad","#4e9bff","#ffe66d",
+   "#ff85c2","#ffffff","#b99aff"
+  ][Math.floor(Math.random()*6)];
+  piece.style.transform="rotate("+Math.random()*360+"deg)";
+  overlay.appendChild(piece);
+ }
+
+ confettiTimer=setTimeout(()=>{
+  document.querySelectorAll(".confetti").forEach(x=>x.remove());
+ },4500);
+}
+
+function newGame(){
+ if(!doodles.length)return;
+
+ ended=false;
+ target=doodles[Math.floor(Math.random()*doodles.length)];
+ targetArt=makeArtwork(target);
+ guesses=[];
+ revealed=new Uint8Array(SIZE*SIZE);
+ revealAlpha=new Float32Array(SIZE*SIZE);
+
+ if(revealAnimation){
+  cancelAnimationFrame(revealAnimation);
+  revealAnimation=null;
+ }
+
+ clearTimeout(confettiTimer);
+ document.querySelectorAll(".confetti").forEach(x=>x.remove());
+
+ overlay.style.setProperty("display","none","important");
+ overlay.style.removeProperty("opacity");
+ overlay.className="";
+
+ ["endTitle","endSubtitle","endContent"].forEach(id=>{
+  const el=$(id);
+  el.style.removeProperty("display");
+  el.style.removeProperty("visibility");
+  el.style.removeProperty("opacity");
+  el.style.removeProperty("transform");
+ });
+
+ artbox.classList.remove("shake");
+
+ $("guessCount").textContent="0";
+ $("guesses").innerHTML="";
+ $("message").textContent="Choose an emoji to make your guess!";
+ search.value="";
+ search.disabled=false;
+ suggestions.style.display="none";
+
+ revealCtx.clearRect(0,0,SIZE,SIZE);
+ endCtx.clearRect(0,0,SIZE,SIZE);
+ updatePercent();
+}
+
+/* Win or lose ending */
+function finish(won){
+ if(ended)return;
+ ended=true;
+
+ search.disabled=true;
+ suggestions.style.display="none";
+
+ if(revealAnimation){
+  cancelAnimationFrame(revealAnimation);
+  revealAnimation=null;
+ }
+
+ const title=$("endTitle");
+ const subtitle=$("endSubtitle");
+ const content=$("endContent");
+
+ title.textContent=won?"U WON!":"OOF!";
+ subtitle.textContent=won
+  ?"You guessed the mystery doodle!"
+  :"Better luck next time!";
+
+ /* Force the ending text and its container to remain visible. */
+ [title,subtitle,content].forEach(el=>{
+  el.style.setProperty("display",el===content?"flex":"block","important");
+  el.style.setProperty("visibility","visible","important");
+  el.style.setProperty("opacity","1","important");
+ });
+ content.style.setProperty("position","relative","important");
+ content.style.setProperty("z-index","20","important");
+ content.style.setProperty("align-items","center","important");
+
+ overlay.className=won?"win":"lose";
+ overlay.style.removeProperty("opacity");
+ drawFullMystery();
+ overlay.style.setProperty("display","flex","important");
+ overlay.style.setProperty("visibility","visible","important");
+ void overlay.offsetWidth;
+ overlay.classList.add("show");
+
+ if(won)launchConfetti();
+}
+
+/* Make a guess */
+function chooseGuess(name){
+ if(ended)return;
+
+ const d=doodles.find(x=>x.name===name);
+ if(!d||guesses.some(x=>x.name===name))return;
+
+ search.value="";
+ suggestions.style.display="none";
+
+ if(d.name===target.name){
+  finish(true);
   return;
  }
- const art=artCanvas(target);
- const temp=document.createElement("canvas");
- temp.width=temp.height=300;
- temp.getContext("2d").drawImage(art,0,0);
- const image=temp.getContext("2d").getImageData(0,0,300,300);
- const pixels=image.data;
- for(let i=0;i<90000;i++){
-  if(!revealed.has(i)){
-   pixels[i*4+3]=0;
+
+ guesses.push(d);
+ $("guessCount").textContent=guesses.length;
+
+ const chip=document.createElement("span");
+ chip.className="guess";
+ chip.textContent=d.emoji+" "+d.name;
+ $("guesses").appendChild(chip);
+
+ const art=makeArtwork(d);
+ let matched=0;
+
+ for(let i=0;i<SIZE*SIZE;i++){
+  if(!revealed[i]&&colorsMatch(targetArt.pixels,art.pixels,i)){
+   revealed[i]=1;
+   revealAlpha[i]=0;
+   matched++;
   }
  }
- temp.getContext("2d").putImageData(image,0,0);
- x.drawImage(temp,0,0);
-}
-function revealFromGuess(guess){
- const a=mask(target),b=mask(guess);
- let overlap=0,total=0;
- for(let i=0;i<a.length;i++){
-  if(a[i])total++;
-  if(a[i]&&b[i]){
-   revealed.add(i);overlap++;
-  }
- }
- return total?Math.round(overlap/total*100):0;
-}
-function update(){
- drawBoard();
- const total=mask(target).reduce((a,b)=>a+b,0);
- const pct=Math.round(revealed.size/total*100);
- document.getElementById("percent").textContent=pct+"% revealed";
- document.getElementById("bar").style.width=pct+"%";
- document.getElementById("left").textContent=6-guesses.length;
-}
-function choose(name){
- if(ended)return;
- const guess=doodles.find(d=>d.name.toLowerCase()===name.toLowerCase());
- if(!guess||guesses.includes(guess.name))return;
- guesses.push(guess.name);
- document.getElementById("search").value="";
- document.getElementById("suggestions").innerHTML="";
- const tag=document.createElement("span");
- tag.className="tag";tag.textContent=guess.name;
- document.getElementById("history").appendChild(tag);
- revealFromGuess(guess);
- update();
- if(guess.name===target.name){finish(true);return;}
+
+ shakeArtwork();
+ animateReveal();
+ updatePercent();
+
+ $("message").textContent=matched
+  ?"You matched "+matched.toLocaleString()+" color pixels!"
+  :"No matching color pixels this time!";
+
  if(guesses.length>=6)finish(false);
 }
-function finish(won){
- ended=true;
- const end=document.getElementById("end");
- end.className="show "+(won?"win":"lose");
- document.getElementById("result").textContent=won?"WIN!":"OOF!";
- document.getElementById("answer").textContent="It was "+target.name+"!";
- const c=document.getElementById("answerCanvas");
- c.getContext("2d").drawImage(artCanvas(target),0,0);
-}
-function newGame(){
- target=doodles[Math.floor(Math.random()*doodles.length)];
- guesses=[];revealed=new Set();ended=false;
- document.getElementById("history").innerHTML="";
- document.getElementById("search").value="";
- document.getElementById("end").className="";
- update();
-}
-const input=document.getElementById("search");
-input.addEventListener("input",()=>{
- const q=input.value.toLowerCase().trim();
- const box=document.getElementById("suggestions");
- box.innerHTML="";
- if(!q)return;
- doodles.filter(d=>d.name.toLowerCase().includes(q)&&!guesses.includes(d.name)).slice(0,8).forEach(d=>{
+
+/* Search */
+search.addEventListener("input",()=>{
+ if(ended)return;
+
+ const value=search.value.trim().toLowerCase();
+ suggestions.innerHTML="";
+
+ if(!value){
+  suggestions.style.display="none";
+  return;
+ }
+
+ const matches=doodles.filter(d=>
+  d.name.toLowerCase().includes(value)&&
+  !guesses.some(g=>g.name===d.name)
+ ).slice(0,60);
+
+ if(!matches.length){
+  suggestions.style.display="none";
+  return;
+ }
+
+ matches.forEach(d=>{
   const item=document.createElement("div");
-  item.className="suggestion";item.textContent=d.name+" "+d.emoji;
-  item.onclick=()=>choose(d.name);
-  box.appendChild(item);
+  item.className="suggestion";
+  item.textContent=d.emoji+" "+d.name;
+  item.addEventListener("click",()=>chooseGuess(d.name));
+  suggestions.appendChild(item);
  });
+
+ suggestions.style.display="block";
 });
-input.addEventListener("keydown",e=>{
+
+search.addEventListener("keydown",e=>{
  if(e.key==="Enter"){
-  const first=document.querySelector(".suggestion");
+  const first=suggestions.querySelector(".suggestion");
   if(first)first.click();
  }
 });
-newGame();
+
+$("restart").addEventListener("click",newGame);
+
+document.addEventListener("click",e=>{
+ if(!search.contains(e.target)&&!suggestions.contains(e.target)){
+  suggestions.style.display="none";
+ }
+});
+
+loadEmojis();
 </script>
 </body>
 </html>
